@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OAD Couverts Végétaux</title>
+    <style>
+        :root { --primary: #2e7d32; --bg: #f4f4f9; }
+        body { font-family: sans-serif; margin: 0; background: var(--bg); padding-bottom: 60px; }
+        header { background: var(--primary); color: white; padding: 1rem; text-align: center; }
+        .tab-nav { display: flex; background: #ddd; position: sticky; top: 0; }
+        .tab-nav button { flex: 1; padding: 15px; border: none; background: #eee; cursor: pointer; }
+        .tab-nav button.active { background: white; font-weight: bold; color: var(--primary); }
+        .content { padding: 15px; display: none; }
+        .content.active { display: block; }
+        input, select { width: 100%; padding: 10px; margin: 5px 0; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
+        .card { background: white; padding: 15px; margin-bottom: 10px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .card h3 { margin-top: 0; color: var(--primary); }
+        .btn-add { background: var(--primary); color: white; padding: 10px; border: none; border-radius: 5px; width: 100%; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        td, th { padding: 8px; border-bottom: 1px solid #eee; text-align: left; }
+    </style>
+</head>
+<body>
+
+<header><h1>OAD Couverts Végétaux</h1></header>
+
+<div class="tab-nav">
+    <button class="active" onclick="showTab('db')">Recherche</button>
+    <button onclick="showTab('calc')">Calculateur</button>
+</div>
+
+<div id="db" class="content active">
+    <input type="text" id="searchInput" placeholder="Rechercher une espèce (ex: Luzerne)..." oninput="filterData()">
+    <div id="results"></div>
+</div>
+
+<div id="calc" class="content">
+    <label>Surface (m²):</label>
+    <input type="number" id="surface" value="100" oninput="calculate()">
+    <div id="calcRows"></div>
+    <button class="btn-add" onclick="addRow()">+ Ajouter espèce</button>
+    <h3>Total estimé : <span id="totalRes">0</span> kg</h3>
+</div>
+
+<script>
+// --- Base de données (Extrait simplifiée) ---
+const data = [
+    {nom: "Luzerne", fam: "Fabacées", doseGC: 23, doseMaraichage: 46},
+    {nom: "Trèfle Blanc", fam: "Fabacées", doseGC: 5, doseMaraichage: 10},
+    {nom: "Avoine Commune", fam: "Poacées", doseGC: 60, doseMaraichage: 150},
+    {nom: "Moutarde Blanche", fam: "Brassicacées", doseGC: 9, doseMaraichage: 11},
+    {nom: "Seigle Fourrager", fam: "Poacées", doseGC: 60, doseMaraichage: 150},
+    {nom: "Sarrasin", fam: "Autre", doseGC: 30, doseMaraichage: 60}
+];
+
+// --- Fonctionnalités ---
+function showTab(tabId) {
+    document.querySelectorAll('.content').forEach(c => c.classList.remove('active'));
+    document.querySelectorAll('.tab-nav button').forEach(b => b.classList.remove('active'));
+    document.getElementById(tabId).classList.add('active');
+    event.currentTarget.classList.add('active');
+}
+
+function filterData() {
+    const term = document.getElementById('searchInput').value.toLowerCase();
+    const res = document.getElementById('results');
+    res.innerHTML = data.filter(d => d.nom.toLowerCase().includes(term))
+        .map(d => `<div class="card"><h3>${d.nom}</h3><p>Famille: ${d.fam}</p><p>Dose GC: ${d.doseGC} kg/ha | Maraichage: ${d.doseMaraichage} kg/ha</p></div>`)
+        .join('');
+}
+
+function addRow() {
+    const div = document.createElement('div');
+    div.innerHTML = `
+        <select onchange="calculate()">
+            ${data.map(d => `<option value="${d.doseGC}">${d.nom} (GC: ${d.doseGC}kg/ha)</option>`).join('')}
+        </select>
+        <button onclick="this.parentElement.remove(); calculate();" style="color:red; background:none; border:none;">Supprimer</button>
+    `;
+    document.getElementById('calcRows').appendChild(div);
+    calculate();
+}
+
+function calculate() {
+    const surface = parseFloat(document.getElementById('surface').value) || 0;
+    const selects = document.querySelectorAll('#calcRows select');
+    let total = 0;
+    selects.forEach(s => {
+        // Formule: (Dose kg/ha * Surface m²) / 10000
+        total += (parseFloat(s.value) * surface) / 10000;
+    });
+    document.getElementById('totalRes').innerText = total.toFixed(3);
+}
+
+// Initialisation
+filterData();
+addRow();
+</script>
+</body>
+</html>
